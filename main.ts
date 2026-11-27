@@ -36,3 +36,16 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Real Deal Check build summary, added for this entry: with the dossier written, cross-check the
+// screenshot plan in shots.json against the files that were actually copied into the output, and
+// report what was handed in. A planned screenshot that is not there fails the run loudly instead
+// of letting a short entry slip through.
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+
+const plannedShots = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'));
+const copiedShots = readdirSync(join(out, 'screenshots')).sort();
+const missingShots = plannedShots.map((shot) => shot.file).filter((name) => !copiedShots.includes(name));
+if (missingShots.length > 0) throw new Error(`shots.json plans screenshots that are missing: ${missingShots.join(', ')}`);
+const appBytes = readdirSync(join(out, 'app')).reduce((sum, name) => sum + statSync(join(out, 'app', name)).size, 0);
+console.log(`Real Deal Check handed in: ${copiedShots.length} screenshots (${copiedShots.join(', ')}); app files total ${appBytes} bytes.`);
